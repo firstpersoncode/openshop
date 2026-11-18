@@ -1,6 +1,6 @@
 # openshop
 
-Monorepo containing the `openshop` component repositories as Git submodules.
+Monorepo containing the `open*` component repositories as Git submodules.
 
 ## Components
 
@@ -14,7 +14,7 @@ Monorepo containing the `openshop` component repositories as Git submodules.
 ## Clone
 
 ```bash
-git clone --recurse-submodules <repo-url>
+git clone --recurse-submodules https://github.com/firstpersoncode/openshop.git
 ```
 
 ## Update submodules
