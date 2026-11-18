@@ -66,6 +66,17 @@ Responsibilities:
 - Customer account area (orders, profile).
 - Integration with identity, finance, and chatbot services.
 
+### openworker
+
+The background worker service that handles asynchronous, long-running, and scheduled tasks for the platform. It offloads work that should not block request/response flows, such as order processing, fulfillment, and email notifications, and runs them reliably with retries and observability.
+
+Responsibilities:
+- Order processing and fulfillment workflows.
+- Email and notification delivery.
+- Scheduled/background jobs and retries.
+- Event-driven task consumption from other services.
+- Job status tracking and observability.
+
 ## Clone
 
 ```bash

@@ -16,3 +16,6 @@
 [submodule "openstore"]
 	path = openstore
 	url = https://github.com/firstpersoncode/openstore.git
+[submodule "openworker"]
+	path = openworker
+	url = https://github.com/firstpersoncode/openworker.git
