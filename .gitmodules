@@ -1,18 +1,18 @@
 [submodule "openagent"]
 	path = openagent
-	url = ./.repos/openagent.git
+	url = https://github.com/firstpersoncode/openagent.git
 [submodule "openfin"]
 	path = openfin
-	url = ./.repos/openfin.git
+	url = https://github.com/firstpersoncode/openfin.git
 [submodule "openfront"]
 	path = openfront
-	url = ./.repos/openfront.git
+	url = https://github.com/firstpersoncode/openfront.git
 [submodule "openid"]
 	path = openid
-	url = ./.repos/openid.git
+	url = https://github.com/firstpersoncode/openid.git
 [submodule "openmark"]
 	path = openmark
-	url = ./.repos/openmark.git
+	url = https://github.com/firstpersoncode/openmark.git
 [submodule "openstore"]
 	path = openstore
-	url = ./.repos/openstore.git
+	url = https://github.com/firstpersoncode/openstore.git
