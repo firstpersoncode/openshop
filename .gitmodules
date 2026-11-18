@@ -1,0 +1,18 @@
+[submodule "openagent"]
+	path = openagent
+	url = ./.repos/openagent.git
+[submodule "openfin"]
+	path = openfin
+	url = ./.repos/openfin.git
+[submodule "openfront"]
+	path = openfront
+	url = ./.repos/openfront.git
+[submodule "openid"]
+	path = openid
+	url = ./.repos/openid.git
+[submodule "openmark"]
+	path = openmark
+	url = ./.repos/openmark.git
+[submodule "openstore"]
+	path = openstore
+	url = ./.repos/openstore.git
