@@ -33,8 +33,8 @@ packages/                   Shared frontend packages when justified
 ## Toolchain baseline
 
 - Go 1.27.4, current stable patch verified against the official Go release page on 24 November 2026.
-- Node.js 26, Active LTS.
-- pnpm 12.22.0.
+- Node.js 26.13.1, an Active LTS release as of 24 November 2026.
+- pnpm 12.19.0.
 - Next.js 16.4.6 and React 19.3.0, retained from the existing frontend scaffold.
 - PostgreSQL 18 remains the MVP baseline, subject to managed-service availability verification.
 
@@ -42,7 +42,7 @@ The Node.js major version and Go patch are pinned in `.nvmrc` and `.go-version`.
 
 ## Local development
 
-Prerequisites: Go 1.27.4, Node.js 26, pnpm 12.22.0.
+Prerequisites: Go 1.27.4, Node.js 26.13.1, pnpm 12.19.0.
 
 ```bash
 pnpm install
