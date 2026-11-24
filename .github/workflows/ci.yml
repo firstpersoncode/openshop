@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - chore/monorepo-foundation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Go backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: .go-version
+          cache-dependency-path: services/backend/go.mod
+
+      - name: Check formatting
+        working-directory: services/backend
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            printf 'Go files need gofmt:\\n%s\\n' "$unformatted"
+            exit 1
+          fi
+
+      - name: Run tests
+        working-directory: services/backend
+        run: go test -race ./...
+
+      - name: Run vet
+        working-directory: services/backend
+        run: go vet ./...
+
+      - name: Build API
+        working-directory: services/backend
+        run: go build ./cmd/api
+
+  frontend:
+    name: Next.js application
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.19.0
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Type check
+        run: pnpm typecheck
+
+      - name: Production build
+        run: pnpm build
+
+  containers:
+    name: Build and smoke test containers
+    runs-on: ubuntu-latest
+    needs:
+      - backend
+      - frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build Go API image
+        run: docker build --pull -t openshop-api:${{ github.sha }} services/backend
+
+      - name: Start and smoke test Go API container
+        run: |
+          docker run --rm -d --name openshop-api -p 8080:8080 openshop-api:${{ github.sha }}
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
+              docker stop openshop-api
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs openshop-api
+          exit 1
+
+      - name: Build Next.js image
+        run: docker build --pull -f apps/web/Dockerfile -t openshop-web:${{ github.sha }} .
+
+      - name: Start and smoke test Next.js container
+        run: |
+          docker run --rm -d --name openshop-web -p 3000:3000 openshop-web:${{ github.sha }}
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              docker stop openshop-web
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs openshop-web
+          exit 1

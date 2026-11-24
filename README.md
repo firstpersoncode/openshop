@@ -1,90 +1,66 @@
-# openshop
+# OpenShop
 
-Monorepo containing the `open*` component repositories as Git submodules.
+OpenShop is a single-repository modular-monolith application for Indonesian small businesses.
 
-## Components
+## Architecture
 
-### openstore
+- One Next.js application serves the owner workspace and public customer experiences.
+- One Go backend codebase contains the API and background-worker processes.
+- Seven logical domains live inside the backend. They are not separately deployed services.
+- PostgreSQL is the authoritative transactional store.
+- Terraform defines infrastructure. Docker Compose and Nginx define deployment. GitHub Actions will validate and promote reviewed repository revisions.
+- Secrets and Terraform state never belong in Git.
 
-The central back-office dashboard and integration hub of the platform. It owns the product catalog and the content management system, and aggregates the operational dashboards for finance, marketing, and customers into a single place. Other services push their domain data here so operators can manage products, content, and cross-functional workflows without switching tools.
+## Layout
 
-Responsibilities:
-- Product catalog management (products, variants, collections, inventory).
-- Content management (pages, media, storefront content blocks).
-- Aggregation of finance, marketing, and customer dashboards.
-- Orchestration entry point that connects the other `open*` services.
-
-### openagent
-
-The conversational service that powers the platform chatbot. It answers questions using business knowledge such as product details, policies, orders, and FAQs, and can be embedded in the storefront or the back office. It is designed to stay grounded in the company's own data rather than hallucinating.
-
-Responsibilities:
-- Chatbot API for storefront and dashboard clients.
-- Retrieval over business knowledge (products, policies, docs).
-- Conversation state and session handling.
-- Guardrails to keep answers within approved business context.
-
-### openfin
-
-The finance and commerce backend. It handles everything money-related across the order lifecycle, from checkout and payment capture to invoicing, refunds, and reconciliation. It integrates with external payment gateways and exposes financial records to `openstore` for reporting.
-
-Responsibilities:
-- Order lifecycle (creation, fulfillment status, cancellation).
-- Billing and invoicing.
-- Payment gateway integration and transaction capture.
-- Refunds, credits, and reconciliation.
-- Financial reporting data for the dashboard.
-
-### openid
-
-The identity and authentication service for customers. It centralizes sign-up, login, session management, and profile data so the storefront and other services do not each implement their own auth. It issues and validates tokens consumed by `openfront` and the backend services.
-
-Responsibilities:
-- Customer registration and login (email/password, social, SSO).
-- Session and token issuance/validation.
-- Customer profile and account management.
-- Role/permission checks for customer-facing features.
-
-### openmark
-
-The marketing automation service. It manages campaigns and automates content distribution across channels, including scheduled posts and customer notifications. It consumes product and customer data to target the right audience and reports engagement back to `openstore`.
-
-Responsibilities:
-- Campaign creation and scheduling.
-- Automated content posting to configured channels.
-- Customer notifications (email, push, in-app).
-- Audience targeting using catalog and customer data.
-- Engagement metrics for the dashboard.
-
-### openfront
-
-The customer-facing storefront frontend. It renders the buyer experience: browsing the catalog, product detail pages, cart, checkout, and account area. It consumes APIs from `openstore`, `openid`, `openfin`, and `openagent` rather than owning business logic.
-
-Responsibilities:
-- Storefront UI (catalog browsing, product detail, search).
-- Cart and checkout flow.
-- Customer account area (orders, profile).
-- Integration with identity, finance, and chatbot services.
-
-### openworker
-
-The background worker service that handles asynchronous, long-running, and scheduled tasks for the platform. It offloads work that should not block request/response flows, such as order processing, fulfillment, and email notifications, and runs them reliably with retries and observability.
-
-Responsibilities:
-- Order processing and fulfillment workflows.
-- Email and notification delivery.
-- Scheduled/background jobs and retries.
-- Event-driven task consumption from other services.
-- Job status tracking and observability.
-
-## Clone
-
-```bash
-git clone --recurse-submodules https://github.com/firstpersoncode/openshop.git
+```text
+apps/web/                 Next.js application
+services/backend/         Shared Go module
+  cmd/api/                HTTP API process
+  cmd/worker/             Worker process, added with durable job runtime
+  internal/domains/       Logical business domains
+  internal/platform/      Shared technical infrastructure
+api/openapi/              Versioned API contract
+db/migrations/             PostgreSQL migrations
+infra/terraform/           Cloud infrastructure definitions
+infra/environments/        Non-secret environment configuration
+deploy/compose/             Docker Compose definitions
+deploy/nginx/               Reverse-proxy configuration
+.github/workflows/          CI and deployment automation
+packages/                   Shared frontend packages when justified
 ```
 
-## Update submodules
+## Toolchain baseline
+
+- Go 1.27.4, current stable patch verified against the official Go release page on 24 November 2026.
+- Node.js 26.13.1, an Active LTS release as of 24 November 2026.
+- pnpm 12.19.0.
+- Next.js 16.4.6 and React 19.3.0, retained from the existing frontend scaffold.
+- PostgreSQL 18 remains the MVP baseline, subject to managed-service availability verification.
+
+The Node.js major version and Go patch are pinned in `.nvmrc` and `.go-version`. Package versions are declared in the web package manifest. Review supported patch updates as part of maintenance.
+
+## Local development
+
+Prerequisites: Go 1.27.4, Node.js 26.13.1, pnpm 12.19.0.
 
 ```bash
-git submodule update --init --recursive
+pnpm install
+pnpm dev
 ```
+
+Backend checks:
+
+```bash
+cd services/backend
+go test ./...
+go vet ./...
+```
+
+Frontend checks: `pnpm lint`, `pnpm typecheck`, `pnpm build`.
+
+This foundation contains no business workflows, database schema, payment provider, campaign integration, or production worker runtime. Those are implemented in the sequenced engineering backlog.
+
+## Previous component repositories
+
+The former openagent, openfin, openfront, openid, openmark, openstore, and openworker repositories remain available in GitHub as historical source repositories. Their initial contents were framework and service scaffolds, not implemented business capabilities. They are no longer linked as Git submodules or treated as separately deployable MVP services.
