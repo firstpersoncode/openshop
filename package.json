@@ -1,0 +1,12 @@
+{
+  "name": "openshop",
+  "private": true,
+  "packageManager": "pnpm@12.22.0",
+  "engines": { "node": ">=26 <27" },
+  "scripts": {
+    "dev": "pnpm --filter @openshop/web dev",
+    "build": "pnpm --filter @openshop/web build",
+    "lint": "pnpm --filter @openshop/web lint",
+    "typecheck": "pnpm --filter @openshop/web typecheck"
+  }
+}
