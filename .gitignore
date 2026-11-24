@@ -17,5 +17,7 @@ secrets/
 *.tfstate.*
 .terraform/
 .DS_Store
+.hermes/
+.repos/
 .idea/
 .vscode/
