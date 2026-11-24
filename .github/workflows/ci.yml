@@ -16,41 +16,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  bootstrap-lockfile:
-    name: Commit reviewed dependency lockfile
-    if: github.event_name == 'push' && github.ref == 'refs/heads/chore/monorepo-foundation'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: write
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Download the successful CI lockfile artifact
-        if: hashFiles('pnpm-lock.yaml') == ''
-        uses: actions/download-artifact@v4
-        with:
-          name: pnpm-lockfile-bootstrap
-          path: /tmp/lockfile
-          repository: firstpersoncode/openshop
-          run-id: 45376654048
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Commit lockfile if it is not already present
-        run: |
-          if [ -f pnpm-lock.yaml ]; then
-            echo "Lockfile already committed."
-            exit 0
-          fi
-          test -s /tmp/lockfile/pnpm-lock.yaml
-          cp /tmp/lockfile/pnpm-lock.yaml pnpm-lock.yaml
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pnpm-lock.yaml
-          git commit -m "build: commit generated pnpm lockfile"
-          git push
-
   backend:
     name: Go backend
     runs-on: ubuntu-latest
@@ -69,7 +34,7 @@ jobs:
         run: |
           unformatted="$(gofmt -l .)"
           if [ -n "$unformatted" ]; then
-            printf 'Go files need gofmt:\n%s\n' "$unformatted"
+            printf 'Go files need gofmt:\\n%s\\n' "$unformatted"
             exit 1
           fi
 
@@ -102,8 +67,8 @@ jobs:
         with:
           version: 12.19.0
 
-      - name: Install dependencies and create initial lockfile
-        run: pnpm install --no-frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Lint
         run: pnpm lint
@@ -114,11 +79,44 @@ jobs:
       - name: Production build
         run: pnpm build
 
-      - name: Upload generated lockfile for review
-        if: hashFiles('pnpm-lock.yaml') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: pnpm-lockfile-bootstrap
-          path: pnpm-lock.yaml
-          if-no-files-found: error
-          retention-days: 7
+  containers:
+    name: Build and smoke test containers
+    runs-on: ubuntu-latest
+    needs:
+      - backend
+      - frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build Go API image
+        run: docker build --pull -t openshop-api:${{ github.sha }} services/backend
+
+      - name: Start and smoke test Go API container
+        run: |
+          docker run --rm -d --name openshop-api -p 8080:8080 openshop-api:${{ github.sha }}
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8080/healthz >/dev/null; then
+              docker stop openshop-api
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs openshop-api
+          exit 1
+
+      - name: Build Next.js image
+        run: docker build --pull -f apps/web/Dockerfile -t openshop-web:${{ github.sha }} .
+
+      - name: Start and smoke test Next.js container
+        run: |
+          docker run --rm -d --name openshop-web -p 3000:3000 openshop-web:${{ github.sha }}
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              docker stop openshop-web
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs openshop-web
+          exit 1
