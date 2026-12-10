@@ -10,6 +10,7 @@
     "dev": "pnpm --filter @openshop/web dev",
     "build": "pnpm --filter @openshop/web build",
     "lint": "pnpm --filter @openshop/web lint",
-    "typecheck": "pnpm --filter @openshop/web typecheck"
+    "typecheck": "pnpm --filter @openshop/web typecheck",
+    "validate:api-contract": "node scripts/validate-openapi.mjs"
   }
 }

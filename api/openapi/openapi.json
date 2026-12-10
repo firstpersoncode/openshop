@@ -1,0 +1,90 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenShop HTTP API",
+    "version": "1.0.0",
+    "description": "The HTTP contract for OpenShop. Business and customer application endpoints will be added under /api/v1 as their capabilities are implemented. Operational health endpoints remain unversioned."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current application origin"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Liveness probe",
+        "description": "Reports whether the API process is running. This endpoint does not depend on external services.",
+        "tags": [
+          "Operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "The API process is alive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "getReadiness",
+        "summary": "Readiness probe",
+        "description": "Reports whether the API can accept traffic. Dependency checks will be added as required dependencies are connected. Until then, this scaffold returns ready while the process is running.",
+        "tags": [
+          "Operations"
+        ],
+        "responses": {
+          "200": {
+            "description": "The API process is currently considered ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "description": "Current process health state."
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Operations",
+      "description": "Operational probes used by infrastructure and deployment automation."
+    }
+  ]
+}
